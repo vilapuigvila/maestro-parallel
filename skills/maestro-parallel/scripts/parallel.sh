@@ -248,7 +248,7 @@ fi
 python3 -I "$here/grid.py" --run "$run" --port "$port" >"$run/server.log" 2>&1 &
 server=$!
 sleep 1
-[ "$open_grid" -eq 1 ] && open "http://localhost:$port" || true
+[ "$open_grid" -eq 1 ] && "$here/open_grid.sh" "http://localhost:$port" || true
 echo "Grid: http://localhost:$port  ·  logs: $run"
 
 # Simulator logs for the grid's console: one `log stream` per simulator, limited to the app's own process
