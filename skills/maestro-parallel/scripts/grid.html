@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maestro · parallel run</title>
+<style>
+  :root {
+    --bg: #000000; --surface: #1C1C1E; --raised: #2C2C2E;
+    --label: #F5F5F7; --label-2: #AEAEB2; --separator: #38383A;
+    --accent: #0071E3; --link: #4DA3FF; --link-tint: rgba(10,132,255,.24);
+    --green: #30D158; --red: #FF453A; --danger-text: #FF6961; --danger-tint: rgba(255,69,58,.22);
+    --font: -apple-system, "SF Pro Text", "SF Pro Display", Inter, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--label); font: 17px/24px var(--font); }
+  header { display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap; padding: 24px 32px 16px; }
+  h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
+  .stats { display: flex; gap: 20px; font-size: 16px; line-height: 21px; color: var(--label-2); }
+  .stats b { color: var(--label); font-weight: 600; }
+  .pass { color: var(--green); } .fail { color: var(--danger-text); }
+  .btn, .seg button { font: inherit; font-size: 13px; line-height: 18px; color: var(--label); background: var(--raised);
+                      border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .btn:hover, .seg button:hover { background: #3A3A3C; }
+  .btn[aria-pressed="true"] { background: var(--accent); }
+  .btn:focus-visible, .seg button:focus-visible, .tile-head:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  #toggle { margin-left: auto; align-self: center; font-size: 15px; line-height: 20px; }
+  main { display: grid; gap: 16px; padding: 0 32px 32px; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); }
+  .tile { background: var(--surface); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .tile-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .name { font-size: 17px; line-height: 22px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count { font-size: 13px; line-height: 18px; color: var(--label-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .current { font-size: 13px; line-height: 18px; color: var(--link); background: var(--link-tint); border-radius: 999px;
+             padding: 4px 12px; align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .current.idle { color: var(--label-2); background: var(--raised); }
+  .current.crashed { color: var(--danger-text); background: var(--danger-tint); }
+  .screen { height: var(--screen-h, 400px); display: flex; justify-content: center; }
+  .screen img { height: 100%; max-width: 100%; aspect-ratio: 1206 / 2622; object-fit: contain; display: block;
+                background: var(--raised); border-radius: 12px; }
+  .tile ul { max-height: 87px; overflow-y: auto; }
+  .bar { height: 4px; border-radius: 999px; background: var(--raised); overflow: hidden; display: flex; }
+  .bar span { display: block; height: 100%; }
+  ul { list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 16px; }
+  li { padding: 6px 0; border-top: 1px solid var(--separator); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .why { color: var(--label-2); }
+  .tile-head { cursor: pointer; border-radius: 8px; }
+  .tile-head.selected .name { color: var(--link); }
+  body.console-open main { padding-bottom: calc(var(--console-h) + 16px); }
+  #console { position: fixed; left: 0; right: 0; bottom: 0; height: var(--console-h); display: flex; flex-direction: column; gap: 8px;
+             background: var(--surface); border-radius: 18px 18px 0 0; padding: 12px 32px 16px; box-shadow: 0 -1px 0 var(--separator); }
+  #console[hidden] { display: none; }
+  .console-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .seg { display: flex; gap: 2px; background: var(--bg); border-radius: 999px; padding: 2px; }
+  .seg button { background: transparent; color: var(--label-2); }
+  .seg button[aria-pressed="true"] { background: var(--raised); color: var(--label); }
+  .spacer { flex: 1; }
+  #log { flex: 1; margin: 0; overflow: auto; background: var(--bg); border-radius: 12px; padding: 12px 16px;
+         font: 12px/17px ui-monospace, "SF Mono", Menlo, monospace; color: var(--label); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #log.empty { color: var(--label-2); font-family: var(--font); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Maestro · parallel run</h1>
+  <div class="stats" id="stats"></div>
+  <button class="btn" id="toggle" aria-pressed="false" aria-controls="console">Console</button>
+</header>
+<main id="grid"></main>
+<section id="console" aria-label="Console" hidden>
+  <div class="console-bar">
+    <div class="seg" id="kinds" role="group" aria-label="Log source">
+      <button data-kind="maestro" title="Maestro's own output for this simulator">Maestro</button>
+      <button data-kind="sim" title="The app's process log on this simulator">Simulator</button>
+    </div>
+    <div class="seg" id="sims" role="group" aria-label="Simulator"></div>
+    <span class="spacer"></span>
+    <button class="btn" id="follow" aria-pressed="true" title="Keep scrolled to the newest line">Follow</button>
+    <button class="btn" id="close">Close</button>
+  </div>
+  <pre id="log" tabindex="0"></pre>
+</section>
+<script>
+const grid = document.getElementById("grid");
+const stats = document.getElementById("stats");
+const tiles = {};
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function minutes(s) { return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`; }
+
+function tile(sim) {
+  if (tiles[sim.udid]) return tiles[sim.udid];
+  const t = el("section", "tile");
+  const head = el("div", "tile-head");
+  const name = el("div", "name", sim.name);
+  const count = el("div", "count");
+  head.append(name, count);
+  head.tabIndex = 0;
+  head.title = "Show this simulator's logs";
+  const select = () => { con.sim = sim.index; con.open = true; consoleChanged(); };
+  head.onclick = select;
+  head.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); } };
+  const current = el("div", "current");
+  const screen = el("div", "screen");
+  const img = el("img");
+  img.alt = `${sim.name} screen`;
+  screen.append(img);
+  const bar = el("div", "bar");
+  const failures = el("ul");
+  t.append(head, current, screen, bar, failures);
+  grid.append(t);
+  return (tiles[sim.udid] = { head, count, current, img, bar, failures, loading: false });
+}
+
+// Fit to window: one row when it fits, phone height = what's left after the header and each tile's text.
+function fit(n) {
+  const cols = Math.max(1, Math.min(n, Math.floor(innerWidth / 220)));
+  const rows = Math.ceil(n / cols);
+  const chrome = 106 + rows * 270 + (con.open ? con.height() + 16 : 0);
+  grid.style.setProperty("--cols", cols);
+  grid.style.setProperty("--screen-h", `${Math.max(160, (innerHeight - chrome) / rows)}px`);
+}
+let simCount = 0;
+addEventListener("resize", () => { if (simCount) { document.documentElement.style.setProperty("--console-h", `${con.height()}px`); fit(simCount); } });
+
+// Console: the Maestro output or the app's simulator log for one simulator, tailed from /log.
+const $ = id => document.getElementById(id);
+const saved = (() => { try { return JSON.parse(localStorage.getItem("maestro-console")) || {}; } catch (e) { return {}; } })();
+const con = {
+  open: !!saved.open, kind: saved.kind === "sim" ? "sim" : "maestro", sim: saved.sim || 1, follow: true,
+  size: -1, busy: false, sims: [],
+  height() { return Math.round(Math.min(360, Math.max(200, innerHeight * 0.3))); },
+};
+const logEl = $("log");
+
+function consoleChanged() {
+  try { localStorage.setItem("maestro-console", JSON.stringify({ open: con.open, kind: con.kind, sim: con.sim })); } catch (e) {}
+  document.body.classList.toggle("console-open", con.open);
+  document.documentElement.style.setProperty("--console-h", `${con.height()}px`);
+  $("console").hidden = !con.open;
+  $("toggle").setAttribute("aria-pressed", con.open);
+  $("follow").setAttribute("aria-pressed", con.follow);
+  for (const b of $("kinds").children) b.setAttribute("aria-pressed", b.dataset.kind === con.kind);
+  for (const b of $("sims").children) b.setAttribute("aria-pressed", Number(b.dataset.sim) === con.sim);
+  for (const sim of con.sims) tiles[sim.udid]?.head.classList.toggle("selected", con.open && sim.index === con.sim);
+  con.size = -1;
+  if (simCount) fit(simCount);
+  if (con.open) pollLog();
+}
+
+function showLog(text) {
+  const keep = logEl.scrollTop;
+  logEl.classList.toggle("empty", !text.trim());
+  logEl.textContent = text.trim() ? text : con.kind === "sim"
+    ? "No output from the app yet. This shows the app's own process log, not the whole simulator."
+    : "No Maestro output yet.";
+  logEl.scrollTop = con.follow ? logEl.scrollHeight : keep;
+}
+
+async function pollLog() {
+  if (!con.open || con.busy) return;
+  con.busy = true;
+  const { kind, sim } = con;
+  try {
+    const r = await fetch(`/log?sim=${sim}&kind=${kind}&since=${con.size}`);
+    if (kind === con.kind && sim === con.sim && r.status !== 404) {
+      const size = Number(r.headers.get("X-Log-Size"));
+      if (r.status === 200) showLog(await r.text());
+      con.size = size;
+    }
+  } catch (e) { /* the run ended and the server stopped */ }
+  con.busy = false;
+}
+
+$("toggle").onclick = () => { con.open = !con.open; consoleChanged(); };
+$("close").onclick = () => { con.open = false; consoleChanged(); };
+$("follow").onclick = () => { con.follow = !con.follow; if (con.follow) logEl.scrollTop = logEl.scrollHeight; consoleChanged(); };
+for (const b of $("kinds").children) b.onclick = () => { con.kind = b.dataset.kind; consoleChanged(); };
+logEl.addEventListener("scroll", () => {
+  const atEnd = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 24;
+  if (atEnd !== con.follow) { con.follow = atEnd; $("follow").setAttribute("aria-pressed", atEnd); }
+});
+
+function render(s) {
+  if (s.sims.length !== simCount) {
+    simCount = s.sims.length;
+    fit(simCount);
+    con.sims = s.sims;
+    if (!s.sims.some(x => x.index === con.sim)) con.sim = s.sims[0].index;
+    $("sims").replaceChildren(...s.sims.map(x => {
+      const b = el("button", "", `Sim ${x.index}`);
+      b.dataset.sim = x.index;
+      b.title = x.name;
+      b.onclick = () => { con.sim = x.index; consoleChanged(); };
+      return b;
+    }));
+    if (s.project) document.title = document.getElementById("title").textContent = `${s.project} · Maestro`;
+  }
+  let passed = 0, failed = 0;
+  for (const sim of s.sims) {
+    const t = tile(sim);
+    const ok = sim.results.filter(r => r.ok).length, bad = sim.results.length - ok;
+    passed += ok; failed += bad;
+    t.count.textContent = `${sim.results.length}/${sim.flows.length} · ${ok} passed · ${bad} failed`;
+    t.current.textContent = sim.crashed ? "Maestro stopped early" : sim.done ? "Done" : (sim.current || "Starting…");
+    t.current.className = "current" + (sim.crashed ? " crashed" : sim.done || !sim.current ? " idle" : "");
+    t.bar.replaceChildren(...sim.results.map(r => {
+      const seg = el("span");
+      seg.style.width = `${100 / sim.flows.length}%`;
+      seg.style.background = r.ok ? "var(--green)" : "var(--red)";
+      return seg;
+    }));
+    t.failures.replaceChildren(...sim.results.filter(r => !r.ok).map(r => {
+      const li = el("li");
+      li.append(el("span", "fail", r.flow), el("span", "why", r.reason ? ` — ${r.reason}` : ""));
+      li.title = `${r.flow} — ${r.reason}`;
+      return li;
+    }));
+  }
+  if (!con.ready) { con.ready = true; consoleChanged(); }
+  const end = s.finished || s.now;
+  const parts = [
+    [`${passed + failed}/${s.total}`, "flows"],
+    [passed, "passed", "pass"],
+    [failed, "failed", "fail"],
+    [s.started ? minutes(end - s.started) : "—", s.finished ? "total" : "elapsed"],
+  ];
+  stats.replaceChildren(...parts.map(([v, label, cls]) => {
+    const span = el("span");
+    const b = el("b", cls, String(v));
+    span.append(b, ` ${label}`);
+    return span;
+  }));
+  return s;
+}
+
+function refreshShots(s) {
+  if (s.finished) return;
+  for (const sim of s.sims) {
+    const t = tiles[sim.udid];
+    if (t.loading) continue;
+    t.loading = true;
+    const next = new Image();
+    next.onload = () => { t.img.src = next.src; t.loading = false; };
+    next.onerror = () => { t.loading = false; };
+    next.src = `/shot?udid=${sim.udid}&t=${Date.now()}`;
+  }
+}
+
+async function tick() {
+  try {
+    const s = render(await (await fetch("/status")).json());
+    refreshShots(s);
+    pollLog();
+  } catch (e) { /* the run ended and the server stopped */ }
+}
+tick();
+setInterval(tick, 1500);
+</script>
+</body>
+</html>
