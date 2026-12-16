@@ -1,6 +1,6 @@
 {
   "name": "maestro-parallel",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Run a project's Maestro flows in parallel on slim iOS simulators, with a live grid in the browser.",
   "author": {
     "name": "albert"
