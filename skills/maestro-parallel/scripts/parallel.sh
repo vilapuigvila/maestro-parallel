@@ -69,9 +69,10 @@ if pgrep -x Simulator >/dev/null; then
     pgrep -x Simulator >/dev/null && { killall Simulator 2>/dev/null || true; sleep 2; }
     pgrep -x Simulator >/dev/null && { echo "The Simulator app won't quit; close it and run again." >&2; exit 1; }
   else
-    echo "The Simulator app is open with booted simulators ($(echo "$booted" | paste -sd, -)), so it stays open:" \
-         "this run's windows will show there. Don't quit it during the run (that shuts the run's simulators down)." \
-         "--quit-simulator quits it first and shuts those down." >&2
+    # Keep the simulators booted but hide the Simulator windows: the grid is the run's only UI.
+    osascript -e 'tell application "System Events" to set visible of process "Simulator" to false' >/dev/null 2>&1 \
+      || echo "Could not hide the Simulator windows (grant Terminal accessibility access, or hide them by hand)." >&2
+    echo "Simulator windows hidden; booted simulators ($(echo "$booted" | paste -sd, -)) stay booted. The grid shows the run." >&2
   fi
 fi
 if [ "$fast" -eq 1 ]; then

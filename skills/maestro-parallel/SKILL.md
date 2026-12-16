@@ -31,8 +31,8 @@ reference simulator, launch arguments or environment the flows need.
 ## 2. Check before starting
 
 - The Simulator app needs no action from you or the user: don't ask them to quit it, and don't quit it yourself. The
-  script quits it when no simulator is booted (the run stays headless). When other simulators are booted it leaves
-  it open (quitting would shut them down) and the run's windows show there, about 4% slower; say so in one line.
+  script quits it when no simulator is booted (the run stays headless). When other simulators are booted it hides
+  the Simulator windows (quitting would shut them down) and the grid is the only UI; say so in one line.
   Pass `--quit-simulator` only when the user says those booted simulators can be shut down.
 - `simslim` is optional but halves memory per simulator (`brew install mobai-app/tap/simslim`). Always run it as `simslim on <udid> --except photos --preserve-boot-state` (Mango rule): a fully slimmed sim breaks `addMedia` (PHPhotosErrorDomain 3301/133).
 - Simulators are named `Maestro-<project>-<i>` (or with the worktree name). A guard that only allows `Claude-*` simulators (for example
