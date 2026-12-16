@@ -86,7 +86,7 @@ class Grid:
     def status(self):
         started = read(os.path.join(self.run, "started")).strip()
         finished = read(os.path.join(self.run, "finished")).strip()
-        return {"project": self.meta.get("project", ""), "total": self.meta["total"], "now": int(time.time()),
+        return {"project": self.meta.get("project", ""), "branch": self.meta.get("branch", ""), "total": self.meta["total"], "now": int(time.time()),
                 "sims": [self.sim_status(s) for s in self.meta["sims"]],
                 "started": int(started) if started else None, "finished": int(finished) if finished else None}
 

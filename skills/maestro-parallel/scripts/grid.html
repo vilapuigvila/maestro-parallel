@@ -98,8 +98,9 @@ function tile(sim) {
   const t = el("section", "tile");
   const head = el("div", "tile-head");
   const name = el("div", "name", sim.name);
+  const branch = el("div", "count branch");
   const count = el("div", "count");
-  head.append(name, count);
+  head.append(name, branch, count);
   head.tabIndex = 0;
   head.title = "Show this simulator's logs";
   const select = () => { con.sim = sim.index; con.open = true; consoleChanged(); };
@@ -114,7 +115,7 @@ function tile(sim) {
   const failures = el("ul");
   t.append(head, current, screen, bar, failures);
   grid.append(t);
-  return (tiles[sim.udid] = { head, count, current, img, bar, failures, loading: false });
+  return (tiles[sim.udid] = { head, branch, count, current, img, bar, failures, loading: false });
 }
 
 // Fit to window: one row when it fits, phone height = what's left after the header and each tile's text.
@@ -206,6 +207,8 @@ function render(s) {
     const t = tile(sim);
     const ok = sim.results.filter(r => r.ok).length, bad = sim.results.length - ok;
     passed += ok; failed += bad;
+    t.branch.textContent = s.branch || "";
+    t.branch.hidden = !s.branch;
     t.count.textContent = `${sim.results.length}/${sim.flows.length} · ${ok} passed · ${bad} failed`;
     t.current.textContent = sim.crashed ? "Maestro stopped early" : sim.done ? "Done" : (sim.current || "Starting…");
     t.current.className = "current" + (sim.crashed ? " crashed" : sim.done || !sim.current ? " idle" : "");

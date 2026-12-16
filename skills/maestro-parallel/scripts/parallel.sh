@@ -225,7 +225,8 @@ for i in "${!udids[@]}"; do
   xcrun simctl install "${udids[$i]}" "$app"
 done
 
-SIM_PREFIX="$prefix" python3 -I - "$run" "$count" "$name" "${udids[@]}" -- "${flows[@]}" <<'PY'
+branch="$(git -C "$root" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+SIM_PREFIX="$prefix" BRANCH="$branch" python3 -I - "$run" "$count" "$name" "${udids[@]}" -- "${flows[@]}" <<'PY'
 import json, os, sys
 run, count, project = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 sep = sys.argv.index("--")
@@ -238,7 +239,7 @@ for i, udid in enumerate(udids):
         f.write("\n".join(mine) + "\n")
     sims.append({"index": i + 1, "name": os.environ["SIM_PREFIX"] + f"-{i + 1}", "udid": udid,
                  "flows": [os.path.splitext(os.path.basename(p))[0] for p in mine]})
-json.dump({"project": project, "sims": sims, "total": len(flows)}, open(f"{run}/sims.json", "w"))
+json.dump({"project": project, "branch": os.environ.get("BRANCH", ""), "sims": sims, "total": len(flows)}, open(f"{run}/sims.json", "w"))
 PY
 
 if [ -z "$port" ]; then
