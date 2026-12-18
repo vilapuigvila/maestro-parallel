@@ -1,9 +1,18 @@
 {
   "name": "maestro-parallel",
-  "version": "0.4.0",
+  "displayName": "Maestro Parallel",
   "description": "Run a project's Maestro flows in parallel on slim iOS simulators, with a live grid in the browser.",
+  "version": "0.4.1",
   "author": {
-    "name": "albert"
+    "name": "Pskmoons Alfy & Sons LTD"
   },
+  "license": "MIT",
+  "keywords": [
+    "maestro",
+    "ios",
+    "simulator",
+    "ui-testing",
+    "parallel"
+  ],
   "icon": "./.claude-plugin/icon.png"
 }
