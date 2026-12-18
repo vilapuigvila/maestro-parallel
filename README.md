@@ -6,6 +6,8 @@ windows).
 
 ## What it does
 
+0. **Starts clean**: shuts down every booted `Maestro-*` simulator (any project or worktree) except ones a running
+   `maestro test --device` uses. Always on; other simulators are untouched.
 1. **Builds** the app (finds the `.xcworkspace`, else `.xcodeproj`, and the scheme named like it), or
    reuses a `.app` you pass with `--app`.
 2. **Finds the simulators** named `Maestro-<project>-<1..4>` (`Maestro-<worktree>-<project>-<1..4>` in a

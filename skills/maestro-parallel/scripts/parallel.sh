@@ -60,6 +60,25 @@ for tool in xcrun maestro python3; do
 done
 command -v simslim >/dev/null || echo "simslim not found: simulators run stock (about 2x the memory). brew install mobai-app/tap/simslim" >&2
 
+# Start clean: shut down every booted Maestro-* simulator (any project or worktree) except one a running
+# `maestro test --device <udid>` uses. Leftovers keep the Simulator app from being quit (so runs fall into the
+# hide-windows path) and eat memory; a busy one belongs to another run and must stay. Shutdown only, never delete.
+shut=(); skipped=()
+while IFS=$'\t' read -r udid name; do
+  [ -n "$udid" ] || continue
+  if pgrep -f "maestro test --device $udid" >/dev/null; then skipped+=("$name")
+  else xcrun simctl shutdown "$udid" >/dev/null 2>&1 & shut+=("$name"); fi
+done < <(xcrun simctl list devices -j | python3 -I -c '
+import json, sys
+for devs in json.load(sys.stdin)["devices"].values():
+    for d in devs:
+        if d.get("state") == "Booted" and d["name"].startswith("Maestro-"):
+            print(d["udid"] + "\t" + d["name"])
+')
+wait
+[ ${#shut[@]} -gt 0 ] && echo "Shut down idle Maestro simulators: $(printf '%s\n' "${shut[@]}" | paste -sd, -)"
+[ ${#skipped[@]} -gt 0 ] && echo "Left booted (in use by another run): $(printf '%s\n' "${skipped[@]}" | paste -sd, -)"
+
 # The Simulator app opens a window per booted device, and quitting it shuts every booted device down.
 # Quit it only when nothing is booted (or --quit-simulator); otherwise run with its windows showing.
 if pgrep -x Simulator >/dev/null; then

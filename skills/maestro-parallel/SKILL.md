@@ -30,6 +30,8 @@ reference simulator, launch arguments or environment the flows need.
 
 ## 2. Check before starting
 
+- First thing, the script shuts down every booted `Maestro-*` simulator (any project or worktree) except those a running
+  `maestro test --device <udid>` uses, and prints what it shut down and what it left. Always on; non-`Maestro-` sims are untouched.
 - The Simulator app needs no action from you or the user: don't ask them to quit it, and don't quit it yourself. The
   script quits it when no simulator is booted (the run stays headless). When other simulators are booted it hides
   the Simulator windows (quitting would shut them down) and the grid is the only UI; say so in one line.
