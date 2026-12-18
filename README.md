@@ -34,6 +34,7 @@ Or just ask: "run the Maestro flows in parallel on 3 simulators".
 | `--fast` | Source `.maestro/lib/launch_env.sh` and run `mango_export_launch_env --fast` | off |
 | `--port <n>` | Grid port | 8765 |
 | `--no-open` | Don't open the grid in the browser | |
+| `--silent` | No grid server, no browser, no Enter prompt: prints `Logs: <run>`, then the summary; exit code as usual (implies `--no-open`, ignores `--port`) | off |
 | `--quit-simulator` | Quit the Simulator app even if other simulators are booted | off |
 
 Flows default to every top-level `*.yaml` in `.maestro/` (else `maestro/`), `config.yaml` excluded.

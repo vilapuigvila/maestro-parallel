@@ -42,7 +42,9 @@ reference simulator, launch arguments or environment the flows need.
 ## 3. Run it
 
 Run with the Bash tool in the background (`run_in_background: true`): a full run takes minutes. Pass `--no-open`
-only if the user doesn't want their browser opened. Once the log prints `Grid: http://localhost:<port>`, tell the
+only if the user doesn't want their browser opened. Pass `--silent` when the user wants no grid, browser or localhost
+port (or this is a background agent run that only needs the result): the log then prints `Logs: <run>` instead of a
+grid URL, so there is no grid to report; read the summary and `<run>/<i>/maestro.log` instead. Once the log prints `Grid: http://localhost:<port>`, tell the
 user the grid is open in their browser (the script opens it). The grid's **Console** button opens a log panel: Maestro's output or the app's
 simulator log (`<run>/<i>/maestro.log`, `<run>/<i>/sim.log`), per simulator; clicking a tile's name selects it. Don't poll; wait for the completion notice.
 

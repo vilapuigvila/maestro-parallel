@@ -4,8 +4,9 @@
 # inside a git worktree. Missing ones are created only with
 # --create-sims (ask the user first); they are never deleted at the end.
 # Usage: parallel.sh [-n|--sims 1–4, default 2] [--app <path.app> | --workspace <w> | --project <p>] [--scheme <s>] [--configuration Debug]
-#                    [--like <simulator name>] [--create-sims] [-e KEY=VALUE]... [--fast] [--port 8765] [--no-open] [--quit-simulator]
+#                    [--like <simulator name>] [--create-sims] [-e KEY=VALUE]... [--fast] [--port 8765] [--no-open] [--silent] [--quit-simulator]
 #                    [flow.yaml|dir ...]
+# --silent: no grid server, no browser, no Enter prompt; prints 'Logs: <run>' and the summary (implies --no-open, ignores --port).
 # -e KEY=VALUE reaches both the flows (maestro -e) and the app launch (exported as SIMCTL_CHILD_KEY).
 # --fast sources <flows folder>/lib/launch_env.sh and runs mango_export_launch_env --fast (Mango's fast-start env).
 set -euo pipefail
@@ -23,6 +24,7 @@ configuration="Debug"
 like=""
 port=""
 open_grid=1
+silent=0
 quit_simulator=0
 envs=()
 fast=0
@@ -44,8 +46,9 @@ while [ $# -gt 0 ]; do
     --port) port="$2"; shift 2 ;;
     --create-sims) create_sims=1; shift ;;
     --no-open) open_grid=0; shift ;;
+    --silent) silent=1; open_grid=0; shift ;;
     --quit-simulator) quit_simulator=1; shift ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     *) targets+=("$1"); shift ;;
   esac
 done
@@ -243,15 +246,19 @@ for i, udid in enumerate(udids):
 json.dump({"project": project, "branch": os.environ.get("BRANCH", ""), "sims": sims, "total": len(flows)}, open(f"{run}/sims.json", "w"))
 PY
 
-if [ -z "$port" ]; then
-  port=8765
-  while lsof -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; do port=$((port + 1)); done
+if [ "$silent" -eq 0 ]; then
+  if [ -z "$port" ]; then
+    port=8765
+    while lsof -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; do port=$((port + 1)); done
+  fi
+  python3 -I "$here/grid.py" --run "$run" --port "$port" >"$run/server.log" 2>&1 &
+  server=$!
+  sleep 1
+  [ "$open_grid" -eq 1 ] && "$here/open_grid.sh" "http://localhost:$port" || true
+  echo "Grid: http://localhost:$port  ·  logs: $run"
+else
+  echo "Logs: $run"
 fi
-python3 -I "$here/grid.py" --run "$run" --port "$port" >"$run/server.log" 2>&1 &
-server=$!
-sleep 1
-[ "$open_grid" -eq 1 ] && "$here/open_grid.sh" "http://localhost:$port" || true
-echo "Grid: http://localhost:$port  ·  logs: $run"
 
 # Simulator logs for the grid's console: one `log stream` per simulator, limited to the app's own process
 # (an unfiltered simulator log is thousands of system lines a minute). Written to <run>/<i>/sim.log.
@@ -285,7 +292,7 @@ date +%s > "$run/finished"
 
 python3 -I "$here/grid.py" --run "$run" --summary | tee "$run/summary.txt"
 
-if [ -t 0 ]; then
+if [ "$silent" -eq 0 ] && [ -t 0 ]; then
   read -r -p "Press Enter to stop the grid (the simulators are kept)… " _ || true
 fi
 head -1 "$run/summary.txt" | grep -q " 0 failed"
